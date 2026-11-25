@@ -107,7 +107,11 @@ func run(stdin io.Reader, env Env) (code int) {
 		return 0
 	}
 	marker := filepath.Join(env.StateDir, safe(env.PaneID)+"-"+safe(p.SessionID))
-	if _, err := os.Stat(marker); err == nil {
+	if p.HookEventName == "SessionStart" {
+		// A resumed session (claude --continue) keeps its session id, but herdr
+		// cleared the name when the previous process exited.
+		_ = os.Remove(marker)
+	} else if _, err := os.Stat(marker); err == nil {
 		return 0
 	}
 	repo := repoFor(candidatePath(p), env)

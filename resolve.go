@@ -36,7 +36,11 @@ func repoFor(path string, env Env) string {
 	case info.IsDir():
 		return top
 	default:
-		return worktreeRepo(filepath.Join(dir, ".git"))
+		// A worktree of a hidden repo such as .map is skipped like the repo itself.
+		if repo := worktreeRepo(filepath.Join(dir, ".git")); !strings.HasPrefix(repo, ".") {
+			return repo
+		}
+		return ""
 	}
 }
 

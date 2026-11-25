@@ -46,6 +46,8 @@ func sandbox(t *testing.T) (Env, *fakeHerdr) {
 	mkdir(t, filepath.Join(code, "stacks", ".git", "worktrees", "wt"))
 	write(t, filepath.Join(code, "stacks-wt", ".git"), "gitdir: "+filepath.Join(code, "stacks", ".git", "worktrees", "wt")+"\n")
 	mkdir(t, filepath.Join(code, "plain"))
+	mkdir(t, filepath.Join(code, ".hidden", ".git", "worktrees", "h"))
+	write(t, filepath.Join(code, "hidden-wt", ".git"), "gitdir: "+filepath.Join(code, ".hidden", ".git", "worktrees", "h")+"\n")
 	h := &fakeHerdr{taken: map[string]bool{}}
 	return Env{
 		PaneID:     "w1:p1",
@@ -156,6 +158,16 @@ func TestNewSessionInNamedPaneKeepsName(t *testing.T) {
 	wantRenames(t, h, "infra")
 }
 
+func TestResumedSessionIsNamedAgain(t *testing.T) {
+	env, h := sandbox(t)
+	stacks := filepath.Join(env.CodeDir, "stacks")
+	fire(t, env, map[string]any{"cwd": stacks})
+	h.current = "" // the process exited and herdr cleared the name
+	fire(t, env, map[string]any{"hook_event_name": "SessionStart", "cwd": env.CodeDir})
+	fire(t, env, map[string]any{"hook_event_name": "CwdChanged", "new_cwd": stacks})
+	wantRenames(t, h, "infra", "infra")
+}
+
 func TestRetriesAfterHerdrError(t *testing.T) {
 	// At SessionStart herdr may not have detected the agent yet.
 	env, h := sandbox(t)
@@ -174,6 +186,7 @@ func TestIgnored(t *testing.T) {
 	fire(t, env, map[string]any{"cwd": env.CodeDir})
 	fire(t, env, map[string]any{"cwd": filepath.Join(env.CodeDir, "plain")})
 	fire(t, env, map[string]any{"cwd": filepath.Join(env.CodeDir, ".map")})
+	fire(t, env, map[string]any{"cwd": filepath.Join(env.CodeDir, "hidden-wt")})
 	fire(t, env, map[string]any{"cwd": "/elsewhere/stacks"})
 	fire(t, env, map[string]any{"cwd": "relative/stacks"})
 	fire(t, env, map[string]any{"session_id": "", "cwd": stacks})
